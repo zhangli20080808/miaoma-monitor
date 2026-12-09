@@ -1,0 +1,38 @@
+include:
+    - docker-compose.yml
+
+services:
+    # 应用部署相关
+    miaoma-monitor-server:
+        image: node:22.23.2-bookworm-slim
+        container_name: miaoma-monitor-server
+        ports:
+            - 8081:8081
+        volumes:
+            - ../:/app/monitor
+        # command: "node /app/server.js"
+        environment:
+            - NODE_ENV=production
+            - DB_HOST=miaoma-monitor-postgresql
+            - DB_PORT=5432
+            - DB_PASSWORD=
+        working_dir: /app/monitor/apps/backend/monitor
+        command: "node dist/main.js"
+        depends_on:
+            - miaoma-monitor-postgresql
+            - miaoma-monitor-redis
+            - miaoma-monitor-clickhouse
+            - miaoma-monitor-kafka
+    miaoma-monitor-caddy:
+        image: caddy:latest
+        container_name: miaoma-monitor-caddy
+        ports:
+            - 80:80
+            - 443:443
+            - 443:443/udp
+            - 5573:5573
+        volumes:
+            - ./caddy:/etc/caddy
+            # - ../:/app
+            - ../apps/frontend/monitor/dist:/app/frontend/monitor/dist
+        # command: ["caddy", "run", "--resume", "--config", "/etc/caddy/Caddyfile"]
