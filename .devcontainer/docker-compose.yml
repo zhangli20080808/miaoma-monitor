@@ -1,11 +1,11 @@
 # 这是只能外部访问的配置
-version: "3"
 
 services:
     miaoma-monitor-kafka:
         image: apache/kafka:4.0.0
         container_name: miaoma-monitor-kafka
         platform: linux/amd64
+        mem_limit: 384M
         ports:
             - "9092:9092"
             - "29092:29092"
@@ -22,12 +22,17 @@ services:
             - KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR=1
             - KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR=1
             - KAFKA_TRANSACTION_STATE_LOG_MIN_ISR=1
-        # volumes:
-        #     - ./kafka_data:/bitnami/kafka/data
+            - KAFKA_HEAP_OPTS=-Xmx256M -Xms128M
+        logging:
+            driver: json-file
+            options:
+                max-size: "10m"
+                max-file: "3"
 
     miaoma-monitor-clickhouse:
         image: clickhouse/clickhouse-server:25.8
         container_name: miaoma-monitor-clickhouse
+        mem_limit: 384M
         ports:
             - "8123:8123" # HTTP interface
             - "9000:9000" # Native interface for clients
@@ -35,33 +40,48 @@ services:
             - CLICKHOUSE_USER=default
             - CLICKHOUSE_PASSWORD=heyiclickhouse
             - CLICKHOUSE_DATABASE=default
-        # volumes:
-        #     - ./clickhouse_data:/bitnami/clickhouse
+            - CLICKHOUSE_MAX_SERVER_MEMORY_USAGE=314572800
+        logging:
+            driver: json-file
+            options:
+                max-size: "10m"
+                max-file: "3"
 
     miaoma-monitor-postgresql:
         image: bitnami/postgresql:latest
         container_name: miaoma-monitor-postgresql
+        mem_limit: 256M
         ports:
             - "5432:5432"
         environment:
             - POSTGRESQL_USERNAME=postgres
             - ALLOW_EMPTY_PASSWORD=yes
             - POSTGRESQL_DATABASE=miaoma_monitor
-            # - POSTGRESQL_USERNAME=heyi
-            # - POSTGRESQL_PASSWORD=xiaoer
-            # - POSTGRESQL_DATABASE=postgres
+            - POSTGRESQL_SHARED_BUFFERS=64MB
+            - POSTGRESQL_WORK_MEM=4MB
         volumes:
             - ./postgresql_data:/bitnami/postgresql
+        logging:
+            driver: json-file
+            options:
+                max-size: "10m"
+                max-file: "3"
 
     miaoma-monitor-redis:
         image: bitnami/redis:latest
         container_name: miaoma-monitor-redis
+        mem_limit: 128M
         ports:
             - "6379:6379"
         environment:
             - REDIS_PASSWORD=heyiredis
-        # volumes:
-        #     - ./redis_data:/bitnami/redis
+            - REDIS_MAXMEMORY=128mb
+            - REDIS_MAXMEMORY_POLICY=allkeys-lru
+        logging:
+            driver: json-file
+            options:
+                max-size: "10m"
+                max-file: "3"
 
 networks:
     default:
@@ -88,14 +108,14 @@ networks:
 #             - KAFKA_CFG_CONTROLLER_LISTENER_NAMES=CONTROLLER
 #             - ALLOW_PLAINTEXT_LISTENER=yes
 #         # volumes:
-#         #   - ./kafka_data:/bitnami/kafka/data
+#         #     - ./kafka_data:/bitnami/kafka/data
 
 #     miaoma-monitor-clickhouse:
 #         image: bitnami/clickhouse:latest
 #         container_name: miaoma-monitor-clickhouse
 #         ports:
-#             - '8123:8123' # HTTP interface
-#             - '9000:9000' # Native interface for clients
+#             - '8123:8123'
+#             - '9000:9000'
 #         environment:
 #             - CLICKHOUSE_USER=default
 #             - CLICKHOUSE_PASSWORD=heyiclickhouse
@@ -109,8 +129,8 @@ networks:
 #         ports:
 #             - '5432:5432'
 #         environment:
-#             - POSTGRESQL_TIMEZONE=Asia/Shanghai # 数据库时区设置为上海时间
-#             - POSTGRESQL_LOG_TIMEZONE=Asia/Shanghai # 日志时区设置为上海时间 # 设置时区为上海，这个非常重要，不然写入的时间相较于北京时间会少 8 小时
+#             - POSTGRESQL_TIMEZONE=Asia/Shanghai
+#             - POSTGRESQL_LOG_TIMEZONE=Asia/Shanghai
 #             - POSTGRESQL_USERNAME=postgres
 #             - ALLOW_EMPTY_PASSWORD=yes
 #             - POSTGRESQL_DATABASE=postgres
@@ -125,7 +145,7 @@ networks:
 #         environment:
 #             - REDIS_PASSWORD=heyiredis
 #         # volumes:
-#         #   - ./redis_data:/bitnami/redis
+#         #     - ./redis_data:/bitnami/redis
 
 # networks:
 #     default:

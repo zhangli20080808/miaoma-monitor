@@ -6,6 +6,7 @@ services:
     miaoma-monitor-server:
         image: node:22-bookworm-slim
         container_name: miaoma-monitor-server
+        mem_limit: 256M
         ports:
             - 8081:8081
         volumes:
@@ -23,9 +24,15 @@ services:
             - miaoma-monitor-redis
             - miaoma-monitor-clickhouse
             - miaoma-monitor-kafka
+        logging:
+            driver: json-file
+            options:
+                max-size: "10m"
+                max-file: "3"
     miaoma-monitor-caddy:
         image: caddy:latest
         container_name: miaoma-monitor-caddy
+        mem_limit: 128M
         ports:
             - 80:80
             - 443:443
@@ -36,3 +43,8 @@ services:
             # - ../:/app
             - ../apps/frontend/monitor/dist:/app/frontend/monitor/dist
         # command: ["caddy", "run", "--resume", "--config", "/etc/caddy/Caddyfile"]
+        logging:
+            driver: json-file
+            options:
+                max-size: "10m"
+                max-file: "3"
